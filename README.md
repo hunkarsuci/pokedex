@@ -7,7 +7,8 @@ A small project for converting the images in the Pokedex folder to PNG files.
 From the repository root, run:
 
 ```bash
-python pokedex/JPGtoPNGconverter2.py pokedex/Pokedex pokedex/new
+python -m pip install -r requirements.txt
+python JPGtoPNGconverter2.py Pokedex new
 ```
 
 The first argument is the input image folder. The second argument is the output
