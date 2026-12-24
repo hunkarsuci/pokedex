@@ -1,37 +1,49 @@
-import sys 
-import os 
-from PIL import Image 
+"""Convert images without overwriting existing files."""
+
+import argparse
+from pathlib import Path
+from PIL import Image
 
 
-# grab first and second argument 
+def convert(input_dir: Path, output_dir: Path) -> int:
+    if not input_dir.is_dir():
+        print(f"Input directory not found: {input_dir}")
+        return 2
+    output_dir.mkdir(parents=True, exist_ok=True)
+    converted = failed = 0
+    for source in sorted(input_dir.iterdir()):
+        if not source.is_file() or source.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+            continue
+        target = output_dir / (source.stem + ".png")
+        count = 1
+        while target.exists():
+            target = output_dir / f"{source.stem}_{count}.png"
+            count += 1
+        try:
+            with Image.open(source) as image:
+                with target.open("xb") as file:
+                    try:
+                        image.save(file, "PNG")
+                    except Exception:
+                        file.close()
+                        target.unlink()
+                        raise
+            converted += 1
+            print(f"Converted {source.name} -> {target.name}")
+        except (OSError, ValueError) as error:
+            failed += 1
+            print(f"Failed {source.name}: {error}")
+    print(f"Converted: {converted}; failed: {failed}")
+    return int(failed > 0)
 
-if len(sys.argv) < 3:
-    print(f"Usage: python {sys.argv[0]} <image_folder> <output_folder>")
-    sys.exit(1)
 
-image_folder = sys.argv[1] #Pokedex folder
-output_folder = sys.argv[2] # new folder
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    return convert(args.input, args.output)
 
-print(image_folder, output_folder)
 
-# check if new/ exists, if not create it 
-if not os.path.exists(output_folder): 
-    os.makedirs(output_folder)
-
-# loop through pokedex
-for filename in os.listdir(image_folder):
-    if not filename.lower().endswith((".jpg", ".jpeg", ".png")):
-        continue
-
-    img = Image.open(os.path.join(image_folder, filename))
-
-    new_filename = os.path.splitext(filename)[0] + ".png"
-    img.save(os.path.join(output_folder, new_filename), "PNG")
-
-    print(f"Converted {filename}")
-
-print("All done!")
-
-# convert images to png 
-# save to the new folder 
-
+if __name__ == "__main__":
+    raise SystemExit(main())
